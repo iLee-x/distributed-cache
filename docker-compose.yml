@@ -1,0 +1,104 @@
+version: "3.9"
+
+# 3-node cluster: symmetric nodes — each is owner (leader) for some keys
+# and replica (follower) for others, based on the consistent hash ring.
+
+services:
+  node-1:
+    build: .
+    container_name: cache-node-1
+    hostname: node-1
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      NODE_ID: node-1
+      NODE_HOST: node-1
+      SERVER_PORT: 8080
+      CLUSTER_NODES: "node-1:node-1:8080,node-2:node-2:8080,node-3:node-3:8080"
+      REPLICATION_FACTOR: 1
+      CACHE_MAX_SIZE: 50000
+      CACHE_DEFAULT_TTL: 3600
+      CACHE_PERSIST_PATH: /data/cache-node-1.json
+      RATE_LIMIT_RPS: 100
+      RATE_LIMIT_BURST: 200
+    volumes:
+      - cache-data-1:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  node-2:
+    build: .
+    container_name: cache-node-2
+    hostname: node-2
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    environment:
+      NODE_ID: node-2
+      NODE_HOST: node-2
+      SERVER_PORT: 8080
+      CLUSTER_NODES: "node-1:node-1:8080,node-2:node-2:8080,node-3:node-3:8080"
+      REPLICATION_FACTOR: 1
+      CACHE_MAX_SIZE: 50000
+      CACHE_DEFAULT_TTL: 3600
+      CACHE_PERSIST_PATH: /data/cache-node-2.json
+      RATE_LIMIT_RPS: 100
+      RATE_LIMIT_BURST: 200
+    volumes:
+      - cache-data-2:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  node-3:
+    build: .
+    container_name: cache-node-3
+    hostname: node-3
+    restart: unless-stopped
+    ports:
+      - "8082:8080"
+    environment:
+      NODE_ID: node-3
+      NODE_HOST: node-3
+      SERVER_PORT: 8080
+      CLUSTER_NODES: "node-1:node-1:8080,node-2:node-2:8080,node-3:node-3:8080"
+      REPLICATION_FACTOR: 1
+      CACHE_MAX_SIZE: 50000
+      CACHE_DEFAULT_TTL: 3600
+      CACHE_PERSIST_PATH: /data/cache-node-3.json
+      RATE_LIMIT_RPS: 100
+      RATE_LIMIT_BURST: 200
+    volumes:
+      - cache-data-3:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  nginx:
+    image: nginx:alpine
+    container_name: cache-lb
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - node-1
+      - node-2
+      - node-3
+
+volumes:
+  cache-data-1:
+  cache-data-2:
+  cache-data-3:

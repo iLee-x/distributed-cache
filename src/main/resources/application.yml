@@ -1,0 +1,44 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: distributed-cache
+
+cache:
+  max-size: ${CACHE_MAX_SIZE:10000}
+  default-ttl-seconds: ${CACHE_DEFAULT_TTL:3600}
+  cleanup-interval-seconds: 30
+  persistence:
+    enabled: true
+    file-path: ${CACHE_PERSIST_PATH:/data/cache-snapshot.json}
+    interval-seconds: 60
+
+cluster:
+  node-id: ${NODE_ID:node-1}
+  host: ${NODE_HOST:localhost}
+  port: ${SERVER_PORT:8080}
+  # comma-separated list of all nodes: id:host:port
+  nodes: ${CLUSTER_NODES:node-1:localhost:8080,node-2:localhost:8081,node-3:localhost:8082}
+  virtual-nodes: 150
+  replication-factor: ${REPLICATION_FACTOR:1}
+  # how often to ping peer nodes for health (ms)
+  health-check-interval-ms: ${HEALTH_CHECK_INTERVAL_MS:10000}
+
+rate-limit:
+  enabled: true
+  requests-per-second: ${RATE_LIMIT_RPS:100}
+  burst-capacity: ${RATE_LIMIT_BURST:200}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.distributedcache: INFO
